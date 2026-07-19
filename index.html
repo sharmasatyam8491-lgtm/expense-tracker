@@ -22,7 +22,7 @@
       box-shadow: 0 0 10px #ccc;
     }
 
-    h1 {
+    h1, h2 {
       text-align: center;
     }
 
@@ -54,21 +54,31 @@
       text-align: center;
     }
 
-    li {
-      list-style: none;
+    .history {
+      margin-top: 20px;
+    }
+
+    .expense-item {
       background: #f5f5f5;
-      margin: 8px 0;
-      padding: 10px;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .expense-item p {
+      margin: 5px 0;
     }
 
     .delete {
       background: red;
       width: auto;
-      padding: 5px 10px;
-      margin: 0;
+      padding: 6px 12px;
+      margin-top: 5px;
+    }
+
+    .empty {
+      text-align: center;
+      color: gray;
     }
   </style>
 </head>
@@ -76,6 +86,7 @@
 <body>
 
   <div class="container">
+
     <h1>💰 Expense Tracker</h1>
 
     <input type="text" id="expenseName" placeholder="Expense name">
@@ -83,11 +94,11 @@
     <input type="number" id="expenseAmount" placeholder="Amount">
 
     <select id="expenseCategory">
-      <option value="Food">Food</option>
-      <option value="Travel">Travel</option>
-      <option value="Shopping">Shopping</option>
-      <option value="Bills">Bills</option>
-      <option value="Other">Other</option>
+      <option value="Food">🍔 Food</option>
+      <option value="Travel">🚌 Travel</option>
+      <option value="Shopping">🛍️ Shopping</option>
+      <option value="Bills">💡 Bills</option>
+      <option value="Other">📦 Other</option>
     </select>
 
     <button onclick="addExpense()">Add Expense</button>
@@ -96,46 +107,132 @@
       <h2>Total Expense: ₹<span id="total">0</span></h2>
     </div>
 
-    <h2>Expense List</h2>
-    <ul id="expenseList"></ul>
+    <div class="history">
+      <h2>📜 Expense History</h2>
+
+      <div id="expenseList">
+        <p class="empty">No expenses added yet.</p>
+      </div>
+    </div>
+
   </div>
 
   <script>
-    let total = 0;
 
-    function addExpense() {
-      const name = document.getElementById("expenseName").value;
-      const amount = Number(document.getElementById("expenseAmount").value);
-      const category = document.getElementById("expenseCategory").value;
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
 
-      if (name === "" || amount <= 0) {
-        alert("Please enter valid expense details.");
+    function displayExpenses() {
+
+      const expenseList = document.getElementById("expenseList");
+
+      expenseList.innerHTML = "";
+
+      if (expenses.length === 0) {
+        expenseList.innerHTML =
+          '<p class="empty">No expenses added yet.</p>';
+        updateTotal();
         return;
       }
 
-      total += amount;
-      document.getElementById("total").textContent = total;
+      expenses.forEach((expense, index) => {
 
-      const li = document.createElement("li");
+        const div = document.createElement("div");
 
-      li.innerHTML = `
-        <span>${name} - ₹${amount} (${category})</span>
-        <button class="delete" onclick="deleteExpense(this, ${amount})">
-          Delete
-        </button>
-      `;
+        div.className = "expense-item";
 
-      document.getElementById("expenseList").appendChild(li);
+        div.innerHTML = `
+          <p><strong>${expense.name}</strong></p>
+          <p>💰 Amount: ₹${expense.amount}</p>
+          <p>🏷️ Category: ${expense.category}</p>
+          <p>📅 Date: ${expense.date}</p>
+
+          <button class="delete"
+            onclick="deleteExpense(${index})">
+            Delete
+          </button>
+        `;
+
+        expenseList.appendChild(div);
+
+      });
+
+      updateTotal();
+    }
+
+    function addExpense() {
+
+      const name =
+        document.getElementById("expenseName").value;
+
+      const amount =
+        Number(document.getElementById("expenseAmount").value);
+
+      const category =
+        document.getElementById("expenseCategory").value;
+
+      if (name === "" || amount <= 0) {
+
+        alert("Please enter valid expense details.");
+
+        return;
+      }
+
+      const expense = {
+
+        name: name,
+
+        amount: amount,
+
+        category: category,
+
+        date: new Date().toLocaleString()
+
+      };
+
+      expenses.push(expense);
+
+      localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+      );
 
       document.getElementById("expenseName").value = "";
+
       document.getElementById("expenseAmount").value = "";
+
+      displayExpenses();
+
     }
 
-    function deleteExpense(button, amount) {
-      total -= amount;
-      document.getElementById("total").textContent = total;
-      button.parentElement.remove();
+    function deleteExpense(index) {
+
+      expenses.splice(index, 1);
+
+      localStorage.setItem(
+        "expenses",
+        JSON.stringify(expenses)
+      );
+
+      displayExpenses();
+
     }
+
+    function updateTotal() {
+
+      let total = 0;
+
+      expenses.forEach(expense => {
+
+        total += Number(expense.amount);
+
+      });
+
+      document.getElementById("total").textContent = total;
+
+    }
+
+    displayExpenses();
+
   </script>
 
 </body>
